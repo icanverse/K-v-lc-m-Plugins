@@ -1,0 +1,25 @@
+KVLCM_EKLENTI 1
+# Çekirdek eklentisi şablonu. Kopyalayın, KIMLIK'i kendi ters alan adınızla değiştirin.
+# Kernel plugin template. Copy it and replace KIMLIK with your own reverse domain.
+KIMLIK com.ornek.sablon
+AD "Şablon efektler" "Template effects"
+ACIKLAMA "Ters çevirme ve keskinleştirme; çekirdek eklentisi şablonu" "Invert and sharpen; a kernel plugin template"
+SURUM 1.0.0
+MOTOR_API 1
+KADEME cekirdek
+ARKA_UC cuda
+YAYINCI "Örnek Yayıncı"
+
+AYAR ters_cevir "Ters çevir" "Invert"
+  ACIKLAMA "Renkleri ters çevirir; miktar karışımı belirler." "Inverts colors; amount sets the blend."
+  KAYNAK kernels/sablon.cu
+  GIRIS tersCevir
+  PARAMETRE miktar "Miktar" "Amount" 0 0 1 "%.2f"
+SON
+
+AYAR keskinlik "Keskinlik" "Sharpness"
+  ACIKLAMA "Komşu piksellerle 3x3 keskinleştirme." "3x3 sharpening using neighboring pixels."
+  KAYNAK kernels/sablon.cu
+  GIRIS keskinlik
+  PARAMETRE miktar "Miktar" "Amount" 0 0 2 "%.2f"
+SON

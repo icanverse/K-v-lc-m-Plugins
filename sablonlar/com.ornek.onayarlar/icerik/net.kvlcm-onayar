@@ -1,0 +1,5 @@
+KVLCM_ONAYAR 1
+AD "Net" "Crisp"
+AYAR ayar.parlaklik_kontrast kontrast=1.1
+# Başka bir eklentinin ayarı: kurulu değilse atlanır. / Another plugin's setting: skipped if not installed.
+AYAR com.ornek.sablon/keskinlik miktar=0.6

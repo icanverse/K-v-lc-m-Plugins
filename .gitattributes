@@ -1,0 +1,4 @@
+# Paket özeti (OZET) dosya baytlarından hesaplanır: eklenti paketlerinde satır sonu dönüşümü yok.
+# The package digest (OZET) is computed from file bytes: no line ending conversion in plugin packages.
+eklentiler/** -text
+sablonlar/** -text

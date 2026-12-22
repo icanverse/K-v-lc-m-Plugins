@@ -1,0 +1,12 @@
+KVLCM_EKLENTI 1
+# İçerik paketi şablonu: kod çalıştırmaz. / Content pack template: runs no code.
+KIMLIK com.ornek.onayarlar
+AD "Örnek ön ayarlar" "Example presets"
+ACIKLAMA "Ön ayar paketi şablonu" "Preset pack template"
+SURUM 1.0.0
+MOTOR_API 1
+KADEME icerik
+YAYINCI "Örnek Yayıncı"
+
+ICERIK on_ayar yumusak icerik/yumusak.kvlcm-onayar "Yumuşak" "Soft"
+ICERIK on_ayar net icerik/net.kvlcm-onayar "Net" "Crisp"
