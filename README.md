@@ -13,11 +13,13 @@ Plugin repository for the [Kıvılcım / Sırça](https://github.com/icanverse/C
 | [`sablonlar/com.ornek.onayarlar/`](sablonlar/com.ornek.onayarlar/) | Ön ayar paketi şablonu / Preset pack template |
 | [`sablonlar/com.ornek.betik/`](sablonlar/com.ornek.betik/) | Betik eklentisi şablonu: menü, panel, belge işlemleri / Script plugin template: menu, panel, document actions |
 
-Eklentiler motor API 1'i hedefler. Katalog ve uygulama içi "Keşfet" sekmesi henüz yok; o zamana kadar
-eklentiler klasörden ya da zip'ten kurulur.
+Eklentiler motor API 1'i hedefler. Sırça'nın Eklentiler ekranındaki "Keşfet" sekmesi bu deponun son
+Release'indeki katalogu okur. İlk Release henüz yayımlanmadı; o zamana kadar eklentiler klasörden ya da
+zip'ten kurulur.
 
-Plugins target engine API 1. The catalog and the in-app "Discover" tab do not exist yet; until then,
-plugins are installed from a folder or a zip file.
+Plugins target engine API 1. The "Keşfet" (Discover) tab on Sırça's Plugins screen reads the catalog from
+this repository's latest Release. The first Release is not published yet; until then, plugins are
+installed from a folder or a zip file.
 
 ## Lisans / License
 
