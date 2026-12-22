@@ -23,9 +23,10 @@ Manifest keywords are Turkish words written without Turkish characters (`KIMLIK`
 9. [Testing](#testing)
 10. [Package digest and line endings](#package-digest-and-line-endings)
 11. [Submitting](#submitting)
-12. [Versions and compatibility](#versions-and-compatibility)
-13. [License](#license)
-14. [Coming later](#coming-later)
+12. [Discover and publishing](#discover-and-publishing)
+13. [Versions and compatibility](#versions-and-compatibility)
+14. [License](#license)
+15. [Coming later](#coming-later)
 
 ## What a plugin is
 
@@ -406,7 +407,8 @@ KivilcimHeadless --eklenti-ac <id>             # enable
 
 ## Package digest and line endings
 
-`KivilcimHeadless --eklenti-ozet <folder>` validates the manifest and prints the `OZET` line.
+`KivilcimHeadless --eklenti-ozet <folder>` validates the manifest and prints the `OZET` line; you
+add that line to the manifest.
 
 - The digest covers the bytes of every file except the manifest.
 - A plugin whose digest does not match is not loaded.
@@ -414,15 +416,14 @@ KivilcimHeadless --eklenti-ac <id>             # enable
   git from touching line endings under `eklentiler/`. Do not change that setting.
 - Compute the digest last, once the package is final.
 
-`OZET` is not required in this repository; once the catalog arrives (see "Coming later") the
-catalog will hold package digests.
+`OZET` is required in this repository: the catalog only publishes packages whose digest matches.
 
 ## Submitting
 
 1. Fork the repository (or open a branch if you have write access).
 2. Put your plugin in `eklentiler/<id>/`. The folder name must equal `KIMLIK`.
 3. Checklist:
-   - [ ] `--eklenti-ozet` passes without errors.
+   - [ ] `--eklenti-ozet` passes without errors; the manifest has a matching `OZET`.
    - [ ] It shows as enabled ("Etkin") in `--eklentiler`.
    - [ ] Every kernel was run at least once from a script and compiled.
    - [ ] Every contribution of a script plugin was tried in the UI at least once; no errors in the log.
@@ -433,6 +434,42 @@ catalog will hold package digests.
    images if you have them.
 
 One plugin per pull request. Increase `SURUM` when updating an existing plugin.
+
+## Discover and publishing
+
+The **Discover** tab on Sırça's Plugins screen reads `katalog.kvlcm` from this repository's latest
+GitHub Release. The app goes online only when the user opens Discover or presses "Yenile"
+(Refresh), and only over `https`.
+
+When the user presses "Kur" (Install):
+
+1. The zip is downloaded and checked against `ARSIV_OZET` in the catalog.
+2. The package is extracted; its id, version and `OZET` are checked against the catalog.
+3. The usual install confirmation appears ("Paket özeti: Doğrulandı", digest verified).
+
+If the catalog version is newer than the installed one, the button reads "Güncelle" (Update); the
+new version loads after a restart.
+
+**Publishing** (repository maintainers):
+
+```powershell
+KivilcimHeadless --katalog-uret eklentiler yayin
+```
+
+The command validates every package under `eklentiler/`, writes each as `<id>-<version>.zip` into
+`yayin/` and generates `katalog.kvlcm`. The zips are deterministic: the same package always gives
+the same bytes. Upload everything in `yayin/` to a new GitHub Release. Discover always reads the
+latest Release, so every Release must contain the zips of all plugins. `yayin/` is excluded by
+`.gitignore`.
+
+**Testing:** the `KIVILCIM_KATALOG` environment variable points to a catalog URL or a local file.
+
+```powershell
+KivilcimHeadless --katalog-uret eklentiler C:\yayin
+$env:KIVILCIM_KATALOG = "C:\yayin\katalog.kvlcm"
+KivilcimHeadless --katalog-oku              # the list Discover will show
+KivilcimHeadless --katalog-kur <id>         # like "Kur" in Discover
+```
 
 ## Versions and compatibility
 
@@ -464,9 +501,6 @@ The manifest's `LISANS` field shows the license in the Plugins tab; keep it cons
 
 Nothing in this section exists yet; plans may change.
 
-- **Catalog and Discover tab:** "Installed | Discover" on Sırça's Plugins screen. The app downloads
-  plugins from a catalog in this repository and installs them after checking their digest.
-  Packages are published as zip files on GitHub Releases.
 - **`kivilcim.sunum`:** presentation mode (fullscreen, arrow keys), page transitions, speaker
   notes, PPTX export with transitions and notes, slide size presets. It will be written with the
   UI contribution points and published in this repository.

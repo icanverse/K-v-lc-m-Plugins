@@ -2,3 +2,6 @@
 # With KIVILCIM_EKLENTILER pointing here, Sırça writes its state and settings files here.
 eklentiler/eklenti_durumu.kvlcm
 eklentiler/eklenti_ayarlari/
+
+# KivilcimHeadless --katalog-uret çıktısı (Release'e yüklenir) / output of --katalog-uret (uploaded to a Release)
+yayin/

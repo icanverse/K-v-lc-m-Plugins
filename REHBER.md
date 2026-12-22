@@ -19,9 +19,10 @@ nasıl gönderildiği.
 9. [Deneme](#deneme)
 10. [Paket özeti ve satır sonları](#paket-özeti-ve-satır-sonları)
 11. [Depoya gönderme](#depoya-gönderme)
-12. [Sürümler ve uyumluluk](#sürümler-ve-uyumluluk)
-13. [Lisans](#lisans)
-14. [Yakında](#yakında)
+12. [Keşfet ve yayımlama](#keşfet-ve-yayımlama)
+13. [Sürümler ve uyumluluk](#sürümler-ve-uyumluluk)
+14. [Lisans](#lisans)
+15. [Yakında](#yakında)
 
 ## Eklenti nedir
 
@@ -393,7 +394,8 @@ KivilcimHeadless --eklenti-ac <kimlik>
 
 ## Paket özeti ve satır sonları
 
-`KivilcimHeadless --eklenti-ozet <klasör>` manifesti doğrular ve `OZET` satırını yazar.
+`KivilcimHeadless --eklenti-ozet <klasör>` manifesti doğrular ve `OZET` satırını ekrana yazar;
+satırı manifeste siz eklersiniz.
 
 - Özet, manifest dışındaki tüm dosyaların baytlarından hesaplanır.
 - Özet tutmazsa eklenti yüklenmez.
@@ -401,15 +403,14 @@ KivilcimHeadless --eklenti-ac <kimlik>
   `eklentiler/` altında git'in satır sonlarına dokunmasını kapatır. Bu ayarı değiştirmeyin.
 - Özeti paket son haline geldikten sonra, en son adım olarak hesaplayın.
 
-`OZET` bu depoda zorunlu değildir; katalog (aşağıda "Yakında") geldiğinde paket özetini katalog
-tutacak.
+`OZET` bu depoda zorunludur: katalog yalnızca özeti tutan paketleri yayımlar.
 
 ## Depoya gönderme
 
 1. Depoyu fork'layın (ya da yazma izniniz varsa bir dal açın).
 2. Eklentinizi `eklentiler/<kimlik>/` altına koyun. Klasör adı `KIMLIK` ile aynı olmalı.
 3. Kontrol listesi:
-   - [ ] `--eklenti-ozet` hatasız geçiyor.
+   - [ ] `--eklenti-ozet` hatasız geçiyor; manifestte `OZET` var ve tutuyor.
    - [ ] `--eklentiler` listesinde "Etkin" görünüyor.
    - [ ] Her çekirdek en az bir kez betikle çalıştırıldı ve derlendi.
    - [ ] Betik eklentisinin her katkısı arayüzde en az bir kez denendi; günlükte hata yok.
@@ -420,6 +421,42 @@ tutacak.
    görsellerini yazın.
 
 Bir pull request'te tek eklenti olsun. Mevcut bir eklentiyi güncellerken `SURUM`'u artırın.
+
+## Keşfet ve yayımlama
+
+Sırça'nın Eklentiler ekranındaki **Keşfet** sekmesi, bu deponun en son GitHub Release'indeki
+`katalog.kvlcm` dosyasını okur. Uygulama ağa yalnızca kullanıcı Keşfet'i açınca ve "Yenile"ye
+basınca çıkar; yalnızca `https` kullanılır.
+
+Kullanıcı "Kur"a basınca:
+
+1. Zip indirilir ve katalogdaki `ARSIV_OZET` ile karşılaştırılır.
+2. Paket açılır; kimlik, sürüm ve `OZET` katalogla karşılaştırılır.
+3. Her zamanki kurma onayı görünür ("Paket özeti: Doğrulandı").
+
+Katalogdaki sürüm kurulu olandan yeniyse düğme "Güncelle" olur; yeni sürüm yeniden başlatınca
+yüklenir.
+
+**Yayımlama** (depo yöneticileri):
+
+```powershell
+KivilcimHeadless --katalog-uret eklentiler yayin
+```
+
+Komut `eklentiler/` altındaki her paketi doğrular, `<kimlik>-<sürüm>.zip` olarak `yayin/` klasörüne
+yazar ve `katalog.kvlcm` üretir. Zip'ler deterministiktir: aynı paket her seferinde aynı baytları
+verir. `yayin/` içindeki dosyaların hepsini yeni bir GitHub Release'e yükleyin. Keşfet her zaman en
+son Release'i okur; bu yüzden her Release bütün eklentilerin zip'lerini içermelidir. `yayin/`
+`.gitignore` ile dışlanır.
+
+**Deneme:** `KIVILCIM_KATALOG` ortam değişkeni katalog adresini ya da yerel bir dosyayı gösterir.
+
+```powershell
+KivilcimHeadless --katalog-uret eklentiler C:\yayin
+$env:KIVILCIM_KATALOG = "C:\yayin\katalog.kvlcm"
+KivilcimHeadless --katalog-oku              # Keşfet'in göreceği liste
+KivilcimHeadless --katalog-kur <kimlik>     # Keşfet'teki "Kur" gibi
+```
 
 ## Sürümler ve uyumluluk
 
@@ -451,9 +488,6 @@ olsun.
 
 Bu bölümdekiler henüz yok; plan değişebilir.
 
-- **Katalog ve Keşfet sekmesi:** Sırça'nın Eklentiler ekranında "Kurulu | Keşfet". Uygulama bu
-  depodaki katalogdan eklentileri indirip özetle doğrulayarak kurar. Paketler GitHub Releases'te
-  zip olarak yayımlanır.
 - **`kivilcim.sunum`:** sunum modu (tam ekran, ok tuşları), sayfa geçişleri, konuşmacı notları,
   geçişli ve notlu PPTX dışa aktarma, slayt boyutu ön ayarları. Arayüz katkı noktalarıyla yazılıp
   bu depoda yayımlanacak.
