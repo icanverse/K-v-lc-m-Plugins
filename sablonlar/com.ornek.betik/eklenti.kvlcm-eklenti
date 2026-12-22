@@ -1,0 +1,35 @@
+KVLCM_EKLENTI 1
+# Betik eklentisi şablonu: arayüz öğeleri manifestte, davranış betikte. Eklenti arayüz kodu yazmaz.
+# Script plugin template: UI items live in the manifest, behaviour in the script. The plugin writes no UI code.
+KIMLIK com.ornek.betik
+AD "Bölüm yardımcısı" "Section helper"
+ACIKLAMA "Sunuma bölüm sayfaları ekler; betik eklentisi şablonu" "Adds section pages to a presentation; a script plugin template"
+SURUM 1.0.0
+MOTOR_API 1
+KADEME betik
+LISANS Apache-2.0
+YAYINCI "Örnek Yayıncı"
+BETIK betik/ana.kvlcm-betik
+
+# Menü: Araçlar menüsünün sonunda. / Menu: at the end of the Tools menu.
+MENU bolum_ekle araclar "Bölüm sayfası ekle" "Add section page" bolumEkle
+
+# Alt bar: yerleşik ikon adıyla düğme. / Bottom bar: a button with a built-in icon name.
+ALT_BAR ozet Info "Belge özeti" "Document summary" ozetGoster
+
+# Panel: sağ araç kutusunda düğme, denetimler Özellikler panelinde. Değerler eklenti ayarlarında saklanır.
+# Panel: a button in the right toolbox, controls in the Properties panel. Values are kept in the plugin settings.
+PANEL ayarlar "Bölüm yardımcısı" "Section helper"
+  METIN onek "Bölüm adı" "Section name" "varsayilan=Bölüm" islem=onekDegisti
+  ANAHTAR git "Eklenen sayfaya geç" "Go to the new page" 1
+  KAYDIRICI hatirlat "Hatırlatma (sayfa)" "Reminder (pages)" 10 0 30 bicim=%.0f
+  DUGME ekle "Bölüm ekle" "Add section" islem=bolumEkle
+SON
+
+# Sayfa arası: sayfa şeridinde iki küçük resim arasında; işlem (önceki, sonraki) sayfayı alır.
+# Between pages: between two thumbnails in the page strip; the function receives (previous, next).
+SAYFA_ARASI araya Add "Araya bölüm ekle" "Insert a section here" arayaEkle
+
+# Dışa aktarma: dışa aktarma penceresinde biçim; işlem hedef yolu alır, yalnızca oraya yazabilir.
+# Export: a format in the export dialog; the function receives the target path and may write only there.
+DISA_AKTAR pdf pdf "PDF (bölüm yardımcısı)" "PDF (section helper)" pdfYaz

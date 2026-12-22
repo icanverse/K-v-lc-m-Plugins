@@ -1,0 +1,4 @@
+# KIVILCIM_EKLENTILER bu klasörü gösterince Sırça durum ve ayar dosyalarını buraya yazar.
+# With KIVILCIM_EKLENTILER pointing here, Sırça writes its state and settings files here.
+eklentiler/eklenti_durumu.kvlcm
+eklentiler/eklenti_ayarlari/

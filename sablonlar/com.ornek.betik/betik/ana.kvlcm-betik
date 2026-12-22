@@ -1,0 +1,61 @@
+# Bölüm yardımcısı: betik eklentisi şablonu. / Section helper: a script plugin template.
+#
+# Manifestteki her işlem burada tanımlı olmalı ve parametre sayısı tutmalı:
+#   MENU / ALT_BAR / DUGME 0, KAYDIRICI / ANAHTAR / METIN 1 (yeni değer),
+#   SAYFA_ARASI 2 (önceki, sonraki sayfa), DISA_AKTAR 1 (hedef yol).
+# Every function named in the manifest must be defined here with the matching parameter count.
+
+# Üst düzey satırlar eklenti yüklenince bir kez çalışır. Bir işlem aynı adlı üst düzey değişkene
+# atama yaparsa o değişken güncellenir (sayaç gibi).
+# Top-level lines run once when the plugin loads. Assigning to a top-level name inside a function
+# updates that variable (like a counter).
+eklenenBolum = 0
+
+islem bolumEkle() {
+    eklenenBolum = eklenenBolum + 1
+    yeni = belge.sayfaEkle()                        # sona boş sayfa / a blank page at the end
+    yeni.adlandir(ayarOku("onek") + " " + eklenenBolum)
+    yeni.tasi(belge.etkinSayfa().numara() + 1)      # etkin sayfanın arkasına / right after the active page
+    eger ayarOku("git") == 1 {
+        belge.git(yeni.numara())
+    }
+    bildir(yeni.ad() + " eklendi (" + yeni.numara() + ". sayfa)")
+}
+
+islem arayaEkle(onceki, sonraki) {
+    eklenenBolum = eklenenBolum + 1
+    yeni = belge.sayfaEkle()
+    yeni.adlandir(ayarOku("onek") + " " + eklenenBolum)
+    yeni.tasi(sonraki.numara())                     # "sonraki"nin yerine geçer / takes the place of "next"
+    eger ayarOku("git") == 1 {
+        belge.git(yeni.numara())
+    }
+    bildir(onceki.ad() + " ile " + sonraki.ad() + " arasına " + yeni.ad() + " eklendi")
+}
+
+islem ozetGoster() {
+    etkin = belge.etkinSayfa()
+    bildir(belge.sayfaSayisi() + " sayfa · etkin: " + etkin.numara() + ". " + etkin.ad())
+}
+
+islem onekDegisti(deger) {
+    bildir("Yeni bölümler: " + deger + " 1, " + deger + " 2 …")
+}
+
+islem pdfYaz(yol) {
+    belge.disaAktar(yol, "pdf")                      # izin yalnızca bu yol için / allowed for this path only
+    bildir("PDF yazıldı: " + belge.sayfaSayisi() + " sayfa")
+}
+
+# Olaylar: kullanıcının yaptığı değişikliklerde gelir; eklentinin kendi değişikliği kendine dönmez.
+# Events: fired for the user's changes; the plugin's own changes are not echoed back to it.
+olay sayfaEklendi(sayfa) {
+    sinir = ayarOku("hatirlat")
+    eger sinir > 0 ve belge.sayfaSayisi() % sinir == 0 {
+        bildir(belge.sayfaSayisi() + " sayfa oldu; araya bir bölüm sayfası eklemeyi düşünün.")
+    }
+}
+
+olay kaydedildi() {
+    yaz("kaydedildi: " + belge.sayfaSayisi() + " sayfa")   # yaz: günlüğe / to the log
+}

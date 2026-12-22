@@ -15,12 +15,13 @@ nasıl gönderildiği.
 5. [Manifest](#manifest)
 6. [Ayar ve CUDA çekirdeği (KADEME cekirdek)](#ayar-ve-cuda-çekirdeği-kademe-cekirdek)
 7. [İçerik paketi (KADEME icerik)](#içerik-paketi-kademe-icerik)
-8. [Deneme](#deneme)
-9. [Paket özeti ve satır sonları](#paket-özeti-ve-satır-sonları)
-10. [Depoya gönderme](#depoya-gönderme)
-11. [Sürümler ve uyumluluk](#sürümler-ve-uyumluluk)
-12. [Lisans](#lisans)
-13. [Yakında](#yakında)
+8. [Betik eklentisi (KADEME betik)](#betik-eklentisi-kademe-betik)
+9. [Deneme](#deneme)
+10. [Paket özeti ve satır sonları](#paket-özeti-ve-satır-sonları)
+11. [Depoya gönderme](#depoya-gönderme)
+12. [Sürümler ve uyumluluk](#sürümler-ve-uyumluluk)
+13. [Lisans](#lisans)
+14. [Yakında](#yakında)
 
 ## Eklenti nedir
 
@@ -41,6 +42,7 @@ Hatalı bir eklenti uygulamayı çökertmez. Eklenti "hatalı" işaretlenir ve n
 eklentiler/<kimlik>/        yayımlanan eklentiler; klasör adı manifestteki KIMLIK ile aynı
 sablonlar/com.ornek.sablon/     çekirdek eklentisi şablonu (iki CUDA ayarı)
 sablonlar/com.ornek.onayarlar/  içerik paketi şablonu (iki ön ayar)
+sablonlar/com.ornek.betik/      betik eklentisi şablonu (menü, alt bar, panel, sayfa arası, dışa aktarma)
 REHBER.md / GUIDE.md        bu rehber
 ```
 
@@ -49,6 +51,7 @@ REHBER.md / GUIDE.md        bu rehber
 1. Uygun şablonu `eklentiler/` altına kopyalayın.
    - CUDA ile yeni bir ayar: `sablonlar/com.ornek.sablon`
    - Yalnızca ön ayar: `sablonlar/com.ornek.onayarlar`
+   - Menü, panel ya da belge işlemi: `sablonlar/com.ornek.betik`
 2. Klasörü ve manifestteki `KIMLIK`'i kendi kimliğinizle değiştirin, ör. `io.github.kullanici.efekt`.
    Kimlik ters alan adı biçimindedir: küçük harf, rakam, `_` ve `.`, en az iki parça.
    `kivilcim.` ön eki Kıvılcım'ın kendi eklentilerine ayrılmıştır.
@@ -62,9 +65,10 @@ REHBER.md / GUIDE.md        bu rehber
 | --- | --- | --- |
 | `icerik` | ön ayar, LUT, betik, materyal, fırça ucu | Hayır |
 | `cekirdek` | CUDA çekirdeğiyle yeni ayar (`ARKA_UC cuda` gerekir) | Yalnızca ekran kartında, verilen görüntü üzerinde |
+| `betik` | Arayüz öğeleri (menü, alt bar, panel, sayfa arası, dışa aktarma) ve belge işlemleri | Evet, Kıvılcım betik dilinde ve sınırlı: ağ yok; yalnızca açık belge, kendi klasörü ve kullanıcının seçtiği dosyalar |
 | `yerel` | DLL | Bu sürümde desteklenmiyor |
 
-Bu depo şimdilik yalnızca `icerik` ve `cekirdek` kademelerini kabul eder.
+Bu depo `icerik`, `cekirdek` ve `betik` kademelerini kabul eder.
 
 ## Manifest
 
@@ -83,11 +87,12 @@ AD "Film efektleri" "Film effects"
 ACIKLAMA "Türkçe açıklama" "English description"
 SURUM 1.0.0
 MOTOR_API 1
-KADEME cekirdek                   # icerik | cekirdek
+KADEME cekirdek                   # icerik | cekirdek | betik
 ARKA_UC cuda                      # cekirdek kademesinde gerekli
 YAYINCI "Örnek"
 OZET <sha256>                     # isteğe bağlı paket özeti
 IKON ikonlar/film.png             # isteğe bağlı eklenti ikonu
+LISANS MIT                        # isteğe bağlı SPDX lisans kimliği
 ```
 
 | Alan | Zorunlu | Açıklama |
@@ -98,8 +103,10 @@ IKON ikonlar/film.png             # isteğe bağlı eklenti ikonu
 | `ACIKLAMA` | Hayır | Eklenti listesinde görünen açıklama |
 | `SURUM` | Evet | `1`, `1.2` ya da `1.2.3` |
 | `MOTOR_API` | Evet | Eklentinin yazıldığı motor API sürümü (şimdilik `1`) |
-| `KADEME` | Evet | `icerik` ya da `cekirdek` |
+| `KADEME` | Evet | `icerik`, `cekirdek` ya da `betik` |
 | `ARKA_UC` | cekirdek'te | `cuda` |
+| `BETIK` | betik'te | Paket içi betik dosyası (`.kvlcm-betik`) |
+| `LISANS` | Hayır | SPDX kimliği (`MIT`, `Apache-2.0` …); eklenti listesinde görünür, yoksa "belirtilmemiş" |
 | `YAYINCI` | Hayır | Yazarın ya da kuruluşun adı |
 | `OZET` | Hayır | Paket özeti; tutmazsa eklenti yüklenmez |
 | `IKON` | Hayır | Paket içi göreli yol |
@@ -202,6 +209,137 @@ Yerleşik ayarlar ve parametre anahtarları:
 
 Güncel listeyi `KivilcimHeadless --eklentiler` verir.
 
+## Betik eklentisi (KADEME betik)
+
+Betik eklentisi arayüze öğe ekler ve açık belgeyle çalışır: sayfa ekler, adlandırır, taşır, dışa
+aktarır. Eklenti arayüz kodu yazmaz: öğeler manifestte tanımlanır, tıklanınca betikteki bir işlem
+çağrılır. Betik, Kıvılcım'ın kendi betik dilindedir.
+
+`sablonlar/com.ornek.betik` (Bölüm yardımcısı) bütün katkı noktalarını ve iki olayı kullanır.
+
+### Manifest ve katkı noktaları
+
+```text
+KADEME betik
+BETIK betik/ana.kvlcm-betik       # betik kademesinde zorunlu
+LISANS Apache-2.0                 # isteğe bağlı
+```
+
+Her katkı satırının ikinci sözcüğü öğenin eklenti içindeki kimliğidir (küçük harf, rakam, `_`).
+Tam kimlik `<eklenti kimliği>/<yerel kimlik>` biçimindedir.
+
+| Satır | Nerede görünür | İşlemin parametreleri |
+| --- | --- | --- |
+| `MENU <yerel> <menü> "Ad" "Name" <işlem>` | Menünün sonunda. Menü: `dosya`, `duzen`, `katmanlar`, `filtreler`, `araclar` | Yok |
+| `ALT_BAR <yerel> <ikon> "İpucu" "Tooltip" <işlem>` | Alt barda düğme | Yok |
+| `PANEL <yerel> "Başlık" "Title"` … `SON` | Sağ araç kutusunda düğme; denetimler Özellikler panelinde | Denetime göre (aşağıda) |
+| `SAYFA_ARASI <yerel> <ikon> "Ad" "Name" <işlem>` | Sayfa şeridinde iki küçük resim arasında | 2: önceki ve sonraki sayfa |
+| `DISA_AKTAR <yerel> <uzantı> "Ad" "Name" <işlem>` | Dışa aktarma penceresinde "Eklentiler" satırında biçim | 1: hedef dosya yolu |
+
+İkon, paket içi bir `.png` (beyaz, şeffaf zemin) ya da yerleşik bir ikon adıdır: `Star`, `Info`,
+`Add`, `Link`, `Play`, `Settings`, `Export`, `Grid` … Tam liste ana depoda
+`kivilcim-ui/include/AssetsManager/IconManager.h` içindeki `enum class Icon`'dur. Bilinmeyen ad ve
+`PANEL` düğmesi betik eklentisi simgesiyle çizilir.
+
+Panel denetimleri; isteğe bağlı parçalar `anahtar=değer` biçimindedir:
+
+```text
+PANEL ayarlar "Bölüm yardımcısı" "Section helper"
+  KAYDIRICI hatirlat "Hatırlatma" "Reminder" 10 0 30 bicim=%.0f islem=hatirlatDegisti  # varsayılan, en az, en çok
+  ANAHTAR git "Eklenen sayfaya geç" "Go to the new page" 1                              # varsayılan 0 | 1
+  METIN onek "Bölüm adı" "Section name" "varsayilan=Bölüm" islem=onekDegisti
+  DUGME ekle "Bölüm ekle" "Add section" islem=bolumEkle                                  # islem zorunlu
+SON
+```
+
+- Denetimin değeri eklenti ayarlarında anahtar adıyla saklanır ve uygulama kapanınca korunur.
+  Betik `ayarOku("hatirlat")` ile okur.
+- `islem=` verilmişse değer değişince işlem yeni değerle çağrılır: kaydırıcıda fare bırakılınca,
+  metinde düzenleme bitince, anahtarda hemen. `DUGME` işlemi parametresiz çağırır.
+- Kaydırıcı değeri `bicim`'deki ondalık sayısına yuvarlanır (`%.2f` → 2 basamak).
+- Boşluk ya da Türkçe harf içeren parçayı tırnaklayın: `"varsayilan=Bölüm adı"`.
+
+Yüklenirken manifestteki her işlemin betikte tanımlı olduğu ve parametre sayısının tuttuğu
+denetlenir. Tutmazsa eklenti "hatalı" olur ve öğeleri görünmez.
+
+### Betik dili
+
+```text
+eklenenBolum = 0                          # üst düzey satırlar yüklenince bir kez çalışır
+
+islem bolumEkle() {
+    eklenenBolum = eklenenBolum + 1       # aynı adlı üst düzey değişkeni günceller
+    yeni = belge.sayfaEkle()
+    yeni.adlandir(ayarOku("onek") + " " + eklenenBolum)
+    eger ayarOku("git") == 1 {
+        belge.git(yeni.numara())
+    } degilse {
+        bildir(yeni.ad() + " eklendi")
+    }
+}
+
+olay sayfaEklendi(sayfa) {
+    yaz("eklendi: " + sayfa.ad())         # yaz: günlüğe
+}
+```
+
+- Değişken: `ad = değer`. Türler: sayı, yazı, `belge`, `sayfa`. `belge` hazır bir değişkendir.
+- İşlem `islem ad(p1, p2) { … }`, olay `olay ad(…) { … }` biçimindedir; ikisi de yalnızca üst
+  düzeyde tanımlanır.
+- Koşul: `eger koşul { … } degilse eger koşul { … } degilse { … }`.
+- İşleçler: `+ - * / %` (yazıda `+` birleştirir), `== != < > <= >=`, `ve veya degil`.
+  `dogru` 1, `yanlis` 0'dır.
+- `#` yorum başlatır. İngilizce anahtar kelimeler de geçerlidir: `if`, `else`, `function`, `on`,
+  `and`, `or`, `not`, `true`, `false`.
+- İşlemin içinde ilk kez atanan değişken yereldir. Aynı adlı üst düzey değişken varsa ona atanır.
+- Resim komutları (`oku`, `kaydet`, `ayar` …) eklenti betiklerinde kullanılamaz.
+
+Belge ve eklenti komutları:
+
+| Komut | Döndürür | İş |
+| --- | --- | --- |
+| `belge.sayfaSayisi()` | sayı | Sayfa sayısı |
+| `belge.etkinSayfa()` | sayfa | Ekranda açık sayfa |
+| `belge.sayfa(n)` | sayfa | n. sayfa (1'den başlar) |
+| `belge.sayfaEkle([gorsel])` | sayfa | Sona boş sayfa ya da görselden sayfa ekler; yalnızca sunum belgesinde |
+| `belge.git(n)` | | n. sayfaya geçer |
+| `belge.disaAktar(yol, [bicim])` | | `pdf`, `pptx`, `odp` tüm sayfaları; görsel biçimler (`png`, `jpg` …) etkin sayfayı yazar. Biçim verilmezse uzantıdan |
+| `sayfa.ad()`, `sayfa.numara()` | yazı, sayı | Sayfanın adı ve numarası |
+| `sayfa.adlandir(ad)`, `sayfa.tasi(n)` | sayfa | Yeniden adlandırır, n. sıraya taşır |
+| `ayarOku(anahtar)`, `ayarYaz(anahtar, değer)` | | Eklenti ayarı (sayı ya da yazı) |
+| `bildir(ileti)` | | Ekranın altında bildirim; önüne eklentinin adı eklenir |
+| `dosyaSec(baslik, [uzantilar])` | yazı | Kullanıcıya dosya seçtirir (`"png,jpg"`); iptalde boş |
+| `kayitYeriSec(baslik, [uzanti])` | yazı | Kaydedilecek yeri seçtirir; iptalde boş |
+| `yaz(değer)` | | Günlüğe yazar |
+
+Olaylar:
+
+| Olay | Ne zaman |
+| --- | --- |
+| `olay acildi()` | Belge açılınca; eklenti yüklendiğinde belge zaten açıksa hemen |
+| `olay sayfaDegisti(sayfa)` | Kullanıcı başka sayfaya geçince |
+| `olay sayfaEklendi(sayfa)` | Kullanıcı sayfa ekleyince |
+| `olay kaydedildi()` | Belge kaydedilince |
+| `olay ayarDegisti(anahtar)` | Kullanıcı panelden bir ayarı değiştirince |
+
+Eklentinin kendi yaptığı değişiklik kendisine olay olarak dönmez.
+
+### Güvenlik ve sınırlar
+
+- Ağ erişimi yoktur.
+- Okuma: paket içi göreli yollar (`gorsel/kapak.png`) ve kullanıcının `dosyaSec` ya da
+  `kayitYeriSec` ile seçtiği dosyalar.
+- Yazma: kullanıcının `kayitYeriSec` ile seçtiği yer ve `DISA_AKTAR` işlemine verilen hedef yol
+  (yalnızca o çağrı süresince). Eklenti kendi klasörüne yazamaz; kalıcı veri için `ayarYaz`
+  kullanın.
+- Her eklenti kendi iş parçacığında çalışır, arayüz onu beklemez. Belge değişiklikleri sıraya
+  girer ve ana iş parçacığında uygulanır.
+- 5 saniyede bitmeyen çağrı durdurulur; kullanıcının dosya penceresinde geçen süre sayılmaz.
+  Durdurulamayan eklenti 15 saniye sonra "hatalı" işaretlenir.
+- Çalışma hatası satır numarasıyla ekranın altında bildirilir.
+
+Eklenti ayarları `%APPDATA%/Sirca/eklentiler/eklenti_ayarlari/<kimlik>.kvlcm` dosyasında durur.
+
 ## Deneme
 
 Eklentiyi kurmadan, depodaki klasörden denemek için `KIVILCIM_EKLENTILER`'i bu deponun
@@ -237,6 +375,13 @@ Eklentiyi kurmadan, depodaki klasörden denemek için `KIVILCIM_EKLENTILER`'i bu
    altında, ön ayarlar Filtreler › Ön ayarlar altında görünür; ayarın kaydırıcıları Özellikler
    panelindedir.
 
+5. Betik eklentisi: başsız motor betiği çalıştırmaz, ama `--eklentiler` katkıları listeler ve
+   manifesti doğrular. Betiği arayüzde, bir belge açarak deneyin. Betik belge açılınca derlenir;
+   hata varsa ekranın altında ve günlükte görünür ve eklenti Eklentiler sekmesinde "hatalı" olur.
+
+`KIVILCIM_EKLENTILER` gösterdiği klasöre eklenti durumunu ve ayarlarını da yazar
+(`eklenti_durumu.kvlcm`, `eklenti_ayarlari/`). Depodaki `.gitignore` bunları dışlar.
+
 Kurma, kapatma ve kaldırma arayüzde Eklentiler sekmesinden ya da başsız motordan yapılır:
 
 ```text
@@ -267,6 +412,7 @@ tutacak.
    - [ ] `--eklenti-ozet` hatasız geçiyor.
    - [ ] `--eklentiler` listesinde "Etkin" görünüyor.
    - [ ] Her çekirdek en az bir kez betikle çalıştırıldı ve derlendi.
+   - [ ] Betik eklentisinin her katkısı arayüzde en az bir kez denendi; günlükte hata yok.
    - [ ] Ad ve açıklamalar Türkçe ve İngilizce.
    - [ ] Pakette yalnızca gereken dosyalar var: derlenmiş ikili, `.exe`, `.dll` yok.
    - [ ] Başkasının kodu ya da görseli varsa lisansı uygun ve klasörde belirtilmiş.
@@ -298,6 +444,9 @@ Her eklenti kendi lisansını seçebilir: eklenti klasörüne bir `LICENSE` dosy
 lisans dosyası yoksa eklenti Apache-2.0 ile gönderilmiş sayılır. Ana uygulama MPL-2.0'dır; MPL
 dosya bazlı olduğu için ayrı dosyalardaki eklentiler kendi lisanslarını taşıyabilir.
 
+Manifestteki `LISANS` alanı lisansı Eklentiler sekmesinde gösterir; `LICENSE` dosyasıyla tutarlı
+olsun.
+
 ## Yakında
 
 Bu bölümdekiler henüz yok; plan değişebilir.
@@ -305,9 +454,6 @@ Bu bölümdekiler henüz yok; plan değişebilir.
 - **Katalog ve Keşfet sekmesi:** Sırça'nın Eklentiler ekranında "Kurulu | Keşfet". Uygulama bu
   depodaki katalogdan eklentileri indirip özetle doğrulayarak kurar. Paketler GitHub Releases'te
   zip olarak yayımlanır.
-- **Arayüz katkı noktaları ve betik API'si:** eklentiler menü, alt bar, panel (kaydırıcı, anahtar,
-  metin, düğme), sayfa arası ve dışa aktarma noktalarına katkı yapabilecek. Yeni bir `betik`
-  kademesi gelecek. Manifeste `LISANS` (SPDX) alanı eklenecek.
 - **`kivilcim.sunum`:** sunum modu (tam ekran, ok tuşları), sayfa geçişleri, konuşmacı notları,
   geçişli ve notlu PPTX dışa aktarma, slayt boyutu ön ayarları. Arayüz katkı noktalarıyla yazılıp
   bu depoda yayımlanacak.

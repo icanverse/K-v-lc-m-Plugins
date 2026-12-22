@@ -19,12 +19,13 @@ Manifest keywords are Turkish words written without Turkish characters (`KIMLIK`
 5. [Manifest](#manifest)
 6. [Adjustments and CUDA kernels (KADEME cekirdek)](#adjustments-and-cuda-kernels-kademe-cekirdek)
 7. [Content packs (KADEME icerik)](#content-packs-kademe-icerik)
-8. [Testing](#testing)
-9. [Package digest and line endings](#package-digest-and-line-endings)
-10. [Submitting](#submitting)
-11. [Versions and compatibility](#versions-and-compatibility)
-12. [License](#license)
-13. [Coming later](#coming-later)
+8. [Script plugins (KADEME betik)](#script-plugins-kademe-betik)
+9. [Testing](#testing)
+10. [Package digest and line endings](#package-digest-and-line-endings)
+11. [Submitting](#submitting)
+12. [Versions and compatibility](#versions-and-compatibility)
+13. [License](#license)
+14. [Coming later](#coming-later)
 
 ## What a plugin is
 
@@ -45,6 +46,7 @@ A broken plugin does not crash the application. It is marked as faulty and the r
 eklentiler/<id>/                published plugins; the folder name equals the manifest KIMLIK
 sablonlar/com.ornek.sablon/     kernel plugin template (two CUDA adjustments)
 sablonlar/com.ornek.onayarlar/  content pack template (two presets)
+sablonlar/com.ornek.betik/      script plugin template (menu, bottom bar, panel, between pages, export)
 REHBER.md / GUIDE.md            this guide
 ```
 
@@ -53,6 +55,7 @@ REHBER.md / GUIDE.md            this guide
 1. Copy a template into `eklentiler/`.
    - A new adjustment with CUDA: `sablonlar/com.ornek.sablon`
    - Presets only: `sablonlar/com.ornek.onayarlar`
+   - A menu item, a panel or a document action: `sablonlar/com.ornek.betik`
 2. Rename the folder and the manifest `KIMLIK` to your own id, e.g. `io.github.user.effect`.
    Ids use reverse domain form: lowercase letters, digits, `_` and `.`, at least two parts.
    The `kivilcim.` prefix is reserved for Kıvılcım's own plugins.
@@ -66,9 +69,10 @@ REHBER.md / GUIDE.md            this guide
 | --- | --- | --- |
 | `icerik` (content) | presets, LUTs, scripts, materials, brush tips | No |
 | `cekirdek` (kernel) | a new adjustment backed by a CUDA kernel (needs `ARKA_UC cuda`) | Only on the GPU, on the given image |
+| `betik` (script) | UI items (menu, bottom bar, panel, between pages, export) and document actions | Yes, in Kıvılcım's script language and sandboxed: no network; only the open document, its own folder and files the user picked |
 | `yerel` (native) | DLL | Not supported in this version |
 
-This repository accepts only the `icerik` and `cekirdek` tiers for now.
+This repository accepts the `icerik`, `cekirdek` and `betik` tiers.
 
 ## Manifest
 
@@ -87,11 +91,12 @@ AD "Film efektleri" "Film effects"
 ACIKLAMA "Türkçe açıklama" "English description"
 SURUM 1.0.0
 MOTOR_API 1
-KADEME cekirdek                   # icerik | cekirdek
+KADEME cekirdek                   # icerik | cekirdek | betik
 ARKA_UC cuda                      # required for the cekirdek tier
 YAYINCI "Example"
 OZET <sha256>                     # optional package digest
 IKON icons/film.png               # optional plugin icon
+LISANS MIT                        # optional SPDX license id
 ```
 
 | Keyword | Required | Meaning |
@@ -102,8 +107,10 @@ IKON icons/film.png               # optional plugin icon
 | `ACIKLAMA` | No | Description shown in the plugin list |
 | `SURUM` | Yes | Version: `1`, `1.2` or `1.2.3` |
 | `MOTOR_API` | Yes | Engine API version the plugin targets (currently `1`) |
-| `KADEME` | Yes | Tier: `icerik` or `cekirdek` |
+| `KADEME` | Yes | Tier: `icerik`, `cekirdek` or `betik` |
 | `ARKA_UC` | for cekirdek | Backend: `cuda` |
+| `BETIK` | for betik | Script file inside the package (`.kvlcm-betik`) |
+| `LISANS` | No | SPDX license id (`MIT`, `Apache-2.0` …); shown in the plugin list, "not specified" if missing |
 | `YAYINCI` | No | Author or organization |
 | `OZET` | No | Package digest; the plugin is not loaded if it does not match |
 | `IKON` | No | Icon path inside the package |
@@ -207,6 +214,144 @@ Built-in adjustments and their parameter keys:
 
 `KivilcimHeadless --eklentiler` prints the current list.
 
+## Script plugins (KADEME betik)
+
+A script plugin adds items to the UI and works with the open document: it adds, renames, moves and
+exports pages. The plugin writes no UI code: items are declared in the manifest, and a click calls
+a function in the script. Scripts are written in Kıvılcım's own script language.
+
+`sablonlar/com.ornek.betik` (Section helper) uses every contribution point and two events.
+
+### Manifest and contribution points
+
+```text
+KADEME betik
+BETIK betik/ana.kvlcm-betik       # required for the betik tier
+LISANS Apache-2.0                 # optional
+```
+
+The second word of each contribution line is the item's local id (lowercase letters, digits,
+`_`). The full id is `<plugin id>/<local id>`.
+
+| Line | Where it appears | Function parameters |
+| --- | --- | --- |
+| `MENU <local> <menu> "Ad" "Name" <function>` | At the end of a menu. Menu: `dosya` (File), `duzen` (Edit), `katmanlar` (Layers), `filtreler` (Filters), `araclar` (Tools) | None |
+| `ALT_BAR <local> <icon> "İpucu" "Tooltip" <function>` | A button in the bottom bar | None |
+| `PANEL <local> "Başlık" "Title"` … `SON` | A button in the right toolbox; the controls appear in the Properties panel | Depends on the control (below) |
+| `SAYFA_ARASI <local> <icon> "Ad" "Name" <function>` | Between two thumbnails in the page strip | 2: previous and next page |
+| `DISA_AKTAR <local> <extension> "Ad" "Name" <function>` | A format in the "Eklentiler" (Plugins) row of the export dialog | 1: target file path |
+
+An icon is a `.png` inside the package (white on a transparent background) or a built-in icon
+name: `Star`, `Info`, `Add`, `Link`, `Play`, `Settings`, `Export`, `Grid` … The full list is
+`enum class Icon` in `kivilcim-ui/include/AssetsManager/IconManager.h` in the main repository. An
+unknown name, and the `PANEL` button, are drawn with the script plugin icon.
+
+Panel controls; optional parts use the form `key=value`:
+
+```text
+PANEL ayarlar "Bölüm yardımcısı" "Section helper"
+  KAYDIRICI hatirlat "Hatırlatma" "Reminder" 10 0 30 bicim=%.0f islem=hatirlatDegisti  # default, min, max
+  ANAHTAR git "Eklenen sayfaya geç" "Go to the new page" 1                              # default 0 | 1
+  METIN onek "Bölüm adı" "Section name" "varsayilan=Bölüm" islem=onekDegisti
+  DUGME ekle "Bölüm ekle" "Add section" islem=bolumEkle                                  # islem required
+SON
+```
+
+`KAYDIRICI` is a slider, `ANAHTAR` a toggle, `METIN` a text field and `DUGME` a button. `bicim`
+is the number format, `islem` the function, `varsayilan` the default text.
+
+- A control's value is stored in the plugin settings under its key and survives restarts. The
+  script reads it with `ayarOku("hatirlat")`.
+- With `islem=`, the function is called with the new value when it changes: for a slider when the
+  mouse is released, for a text field when editing ends, for a toggle immediately. `DUGME` calls
+  its function without parameters.
+- A slider value is rounded to the decimals in `bicim` (`%.2f` → 2 digits).
+- Quote a part that contains spaces or Turkish letters: `"varsayilan=Bölüm adı"`.
+
+On load, every function named in the manifest must exist in the script with the matching number
+of parameters. Otherwise the plugin is marked as failed ("hatalı") and its items are hidden.
+
+### The script language
+
+```text
+eklenenBolum = 0                          # top-level lines run once on load
+
+islem bolumEkle() {
+    eklenenBolum = eklenenBolum + 1       # updates the top-level variable of the same name
+    yeni = belge.sayfaEkle()
+    yeni.adlandir(ayarOku("onek") + " " + eklenenBolum)
+    eger ayarOku("git") == 1 {
+        belge.git(yeni.numara())
+    } degilse {
+        bildir(yeni.ad() + " eklendi")
+    }
+}
+
+olay sayfaEklendi(sayfa) {
+    yaz("eklendi: " + sayfa.ad())         # yaz: to the log
+}
+```
+
+- Variables: `name = value`. Types: number, text, `belge` (document), `sayfa` (page). `belge` is a
+  predefined variable.
+- A function is `islem name(p1, p2) { … }`, an event `olay name(…) { … }`; both only at the top
+  level.
+- Conditions: `eger condition { … } degilse eger condition { … } degilse { … }` (if / else if /
+  else).
+- Operators: `+ - * / %` (`+` joins text), `== != < > <= >=`, `ve veya degil` (and, or, not).
+  `dogru` (true) is 1, `yanlis` (false) is 0.
+- `#` starts a comment. English keywords work too: `if`, `else`, `function`, `on`, `and`, `or`,
+  `not`, `true`, `false`. Every command also has an English name (`addPage`, `notify` …).
+- A variable first assigned inside a function is local. If a top-level variable of the same name
+  exists, it is assigned instead.
+- Image commands (`oku`, `kaydet`, `ayar` …) are not available in plugin scripts.
+
+Document and plugin commands:
+
+| Command | Returns | Does |
+| --- | --- | --- |
+| `belge.sayfaSayisi()` | number | Page count |
+| `belge.etkinSayfa()` | page | The page on screen |
+| `belge.sayfa(n)` | page | Page n (starting at 1) |
+| `belge.sayfaEkle([gorsel])` | page | Adds a blank page, or one from an image, at the end; presentation documents only |
+| `belge.git(n)` | | Switches to page n |
+| `belge.disaAktar(yol, [bicim])` | | `pdf`, `pptx`, `odp` write all pages; image formats (`png`, `jpg` …) the active page. Format from the extension if omitted |
+| `sayfa.ad()`, `sayfa.numara()` | text, number | The page's name and number |
+| `sayfa.adlandir(ad)`, `sayfa.tasi(n)` | page | Renames; moves to position n |
+| `ayarOku(anahtar)`, `ayarYaz(anahtar, değer)` | | Plugin setting (number or text) |
+| `bildir(ileti)` | | Notification at the bottom of the screen, prefixed with the plugin name |
+| `dosyaSec(baslik, [uzantilar])` | text | Lets the user pick a file (`"png,jpg"`); empty if cancelled |
+| `kayitYeriSec(baslik, [uzanti])` | text | Lets the user pick where to save; empty if cancelled |
+| `yaz(değer)` | | Writes to the log |
+
+Events:
+
+| Event | When |
+| --- | --- |
+| `olay acildi()` | A document opens; immediately if one is already open when the plugin loads |
+| `olay sayfaDegisti(sayfa)` | The user switches to another page |
+| `olay sayfaEklendi(sayfa)` | The user adds a page |
+| `olay kaydedildi()` | The document is saved |
+| `olay ayarDegisti(anahtar)` | The user changes a setting in the panel |
+
+A plugin's own changes are not sent back to it as events.
+
+### Security and limits
+
+- No network access.
+- Reading: relative paths inside the package (`gorsel/kapak.png`) and files the user picked with
+  `dosyaSec` or `kayitYeriSec`.
+- Writing: the place the user picked with `kayitYeriSec`, and the target path given to a
+  `DISA_AKTAR` function (only during that call). A plugin cannot write to its own folder; use
+  `ayarYaz` for persistent data.
+- Each plugin runs on its own thread; the UI never waits for it. Document changes are queued and
+  applied on the main thread.
+- A call that does not finish within 5 seconds is stopped; time spent in the user's file dialog
+  does not count. A plugin that cannot be stopped is marked as failed after 15 seconds.
+- Runtime errors are reported at the bottom of the screen with the line number.
+
+Plugin settings are stored in `%APPDATA%/Sirca/eklentiler/eklenti_ayarlari/<id>.kvlcm`.
+
 ## Testing
 
 To test a plugin straight from this repository without installing it, point `KIVILCIM_EKLENTILER`
@@ -242,6 +387,14 @@ at the repository's `eklentiler/` folder.
    Filters › Plugins, presets under Filters › Presets; an adjustment's sliders are in the
    Properties panel.
 
+5. Script plugins: the headless engine does not run plugin scripts, but `--eklentiler` lists the
+   contributions and validates the manifest. Test the script in the UI by opening a document. The
+   script is compiled when a document opens; errors show at the bottom of the screen and in the
+   log, and the plugin is marked as failed ("hatalı") in the Plugins tab.
+
+`KIVILCIM_EKLENTILER` also makes Sırça write plugin state and settings into that folder
+(`eklenti_durumu.kvlcm`, `eklenti_ayarlari/`). The repository's `.gitignore` excludes them.
+
 Install, disable and remove from the Plugins tab in the UI or from the headless engine:
 
 ```text
@@ -272,6 +425,7 @@ catalog will hold package digests.
    - [ ] `--eklenti-ozet` passes without errors.
    - [ ] It shows as enabled ("Etkin") in `--eklentiler`.
    - [ ] Every kernel was run at least once from a script and compiled.
+   - [ ] Every contribution of a script plugin was tried in the UI at least once; no errors in the log.
    - [ ] Names and descriptions are in Turkish and English.
    - [ ] The package contains only what it needs: no compiled binaries, `.exe` or `.dll`.
    - [ ] Third-party code or images have a compatible license, stated in the folder.
@@ -303,6 +457,9 @@ Each plugin may choose its own license: put a `LICENSE` file in the plugin folde
 without a license file is considered submitted under Apache-2.0. The main application is MPL-2.0;
 since MPL is file-based, plugins in separate files can carry their own licenses.
 
+The manifest's `LISANS` field shows the license in the Plugins tab; keep it consistent with the
+`LICENSE` file.
+
 ## Coming later
 
 Nothing in this section exists yet; plans may change.
@@ -310,9 +467,6 @@ Nothing in this section exists yet; plans may change.
 - **Catalog and Discover tab:** "Installed | Discover" on Sırça's Plugins screen. The app downloads
   plugins from a catalog in this repository and installs them after checking their digest.
   Packages are published as zip files on GitHub Releases.
-- **UI contribution points and script API:** plugins will be able to contribute to the menu,
-  bottom bar, panels (slider, toggle, text, button), between pages, and export. A new `betik`
-  (script) tier will be added, and a `LISANS` (SPDX) manifest field.
 - **`kivilcim.sunum`:** presentation mode (fullscreen, arrow keys), page transitions, speaker
   notes, PPTX export with transitions and notes, slide size presets. It will be written with the
   UI contribution points and published in this repository.
