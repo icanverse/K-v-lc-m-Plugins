@@ -1,0 +1,13 @@
+KVLCM_EKLENTI 1
+KIMLIK kivilcim.sunum
+AD "Sunum" "Presentation"
+ACIKLAMA "Tam ekran gösterim, müzik ve sayfa sesleri, sayfa geçişleri, sunum ayarları" "Full-screen show, music and page sounds, page transitions, presentation settings"
+SURUM 1.0.0
+MOTOR_API 1
+KADEME icerik
+LISANS Apache-2.0
+YAYINCI "Kıvılcım"
+OZET c5e71b1e74380d88e267ce4a1dd18ba175e1543d443245cbe9adccf9f36a3ab9
+
+# Uygulamada hazır duran sunum araçlarını görünür yapar. / Shows the presentation tools built into the app.
+OZELLIK sunum
