@@ -65,7 +65,7 @@ REHBER.md / GUIDE.md        bu rehber
 | KADEME | Ne getirir | Kod çalıştırır mı |
 | --- | --- | --- |
 | `icerik` | ön ayar, LUT, betik, materyal, fırça ucu | Hayır |
-| `cekirdek` | CUDA çekirdeğiyle yeni ayar (`ARKA_UC cuda` gerekir) | Yalnızca ekran kartında, verilen görüntü üzerinde |
+| `cekirdek` | CUDA çekirdeğiyle yeni ayar ya da sayfa geçişi (`ARKA_UC cuda` gerekir) | Yalnızca ekran kartında, verilen görüntü üzerinde |
 | `betik` | Arayüz öğeleri (menü, alt bar, panel, sayfa arası, dışa aktarma) ve belge işlemleri | Evet, Kıvılcım betik dilinde ve sınırlı: ağ yok; yalnızca açık belge, kendi klasörü ve kullanıcının seçtiği dosyalar |
 | `yerel` | DLL | Bu sürümde desteklenmiyor |
 
@@ -116,6 +116,21 @@ LISANS MIT                        # isteğe bağlı SPDX lisans kimliği
 temanın rengiyle boyar. İkon verilmezse kademeye göre varsayılan ikon kullanılır.
 
 Paket içindeki tüm yollar göreli olmalıdır: mutlak yol ve `..` kabul edilmez.
+
+### Uygulama özelliği (OZELLIK)
+
+```text
+OZELLIK sunum
+```
+
+Uygulamada hazır duran bir araç grubunu görünür yapar; her kademede kullanılabilir. Bu sürümde tek
+ad `sunum`'dur: tam ekran gösterim, müzik ve sayfa sesleri, sayfa geçişleri, Sunum ayarları.
+`eklentiler/kivilcim.sunum` yalnızca bu satırdan oluşur. Bilinmeyen ad ya da aynı adın iki kez
+yazılması eklentiyi "hatalı" yapar.
+
+Eklenti kapatılınca ya da kaldırılınca araçlar gizlenir, belgelerdeki sunum verisi silinmez.
+Sunum komutlarını kullanan bir betik eklentisi `OZELLIK sunum` yazarak kullanıcının ayrıca Sunum
+eklentisini kurmasını gereksiz kılabilir.
 
 ## Ayar ve CUDA çekirdeği (KADEME cekirdek)
 
@@ -177,6 +192,63 @@ Hazır yardımcılar:
 
 Kaynak ilk kullanımda NVRTC ile derlenir. Derleme hatası NVRTC günlüğüyle bildirilir.
 
+### Sayfa geçişi (GECIS)
+
+Çekirdek eklentisi sunumlar için sayfa geçişi de getirebilir. Geçiş, sayfa şeridinde iki sayfa
+arasındaki simgeden seçilir; seçici Sunum eklentisi (`kivilcim.sunum`) kuruluyken görünür.
+Programla gelen `kivilcim.gecisler` paketi de aynı sözleşmeyle yazılmıştır.
+
+```text
+GECIS perde "Perde" "Curtain"
+  ACIKLAMA "Yeni sayfa ortadan açılır." "The new page opens from the center."
+  KAYNAK kernels/perde.cu
+  GIRIS perde                      # extern "C" __global__ çekirdeğin adı
+  SURE 0.9                         # önerilen süre, saniye (0.1-10)
+  PPTX split                       # isteğe bağlı PowerPoint karşılığı
+  PARAMETRE yumusaklik "Yumuşaklık" "Softness" 0.05 0 0.3 "%.2f"
+SON
+```
+
+| Satır | Zorunlu | Açıklama |
+| --- | --- | --- |
+| `KAYNAK`, `GIRIS` | Evet | `AYAR`'daki gibi |
+| `SURE` | Hayır | Önerilen süre, 0.1-10 saniye; verilmezse 0.7 |
+| `YONLU` | Hayır | Kullanıcı yön seçebilir (sol, sağ, yukarı, aşağı) |
+| `PPTX` | Hayır | PPTX dosyasına yazılacak geçiş: `fade`, `fadeBlack`, `push`, `wipe`, `cover`, `pull`, `dissolve`, `circle`, `zoom`, `blinds`, `checker`, `split`, `wedge`, `wheel`. Verilmezse `fade` yazılır |
+| `PARAMETRE` | Hayır | `AYAR`'daki gibi; nötr değer burada varsayılan değerdir |
+| `ACIKLAMA`, `IKON` | Hayır | `AYAR`'daki gibi |
+
+```cpp
+extern "C" __global__ void perde(KvTransition t, KvParams params) {
+    int x, y; float u, v;
+    if (!kvPixel(t, x, y, u, v)) return;
+    const float soft = fmaxf(params.values[0], 0.001f);
+    const float edge = t.progress * (1.0f + soft);
+    const float distance = fabsf(u - 0.5f) * 2.0f;                 // ortada 0, kenarlarda 1
+    const float old = kvSmooth(edge - soft, edge, distance);
+    kvStore(t, x, y, kvMix(kvTo(t, u, v), kvFrom(t, u, v), old));
+}
+```
+
+- `t.progress` 0'dan 1'e gider. 0'da eski sayfa, 1'de yeni sayfa aynen görünmelidir.
+- `t.seconds` geçişin başından beri geçen süre, `t.direction` yöndür (0 sol, 1 sağ, 2 yukarı, 3 aşağı).
+- `u` soldan sağa, `v` aşağıdan yukarı 0-1 arasıdır.
+
+| Yardımcı | İş |
+| --- | --- |
+| `kvPixel(t, x, y, u, v)` | Bu iş parçacığının pikseli ve normalize konumu; kare dışındaysa `false` |
+| `kvFrom(t, u, v)`, `kvTo(t, u, v)` | Eski ve yeni sayfanın rengi; sayfanın dışı siyahtır |
+| `kvStore(t, x, y, c)` | Kareye yazar |
+| `kvDirection(t)` | Hareket yönünün birim vektörü |
+| `kvMix(a, b, s)`, `kvSmooth(a, b, x)`, `kvClamp01(x)` | Karıştırma, yumuşak eşik, 0-1 sınırlama |
+
+Başsız motor geçişi 11 kare PNG olarak yazar, uç kareleri denetler:
+
+```powershell
+$env:KIVILCIM_EKLENTILER = "<depo>\eklentiler"
+KivilcimHeadless --gecis-dene eski.png yeni.png kareler com.ornek.film/perde
+```
+
 ## İçerik paketi (KADEME icerik)
 
 ```text
@@ -234,7 +306,7 @@ Tam kimlik `<eklenti kimliği>/<yerel kimlik>` biçimindedir.
 | `MENU <yerel> <menü> "Ad" "Name" <işlem>` | Menünün sonunda. Menü: `dosya`, `duzen`, `katmanlar`, `filtreler`, `araclar` | Yok |
 | `ALT_BAR <yerel> <ikon> "İpucu" "Tooltip" <işlem>` | Alt barda düğme | Yok |
 | `PANEL <yerel> "Başlık" "Title"` … `SON` | Sağ araç kutusunda düğme; denetimler Özellikler panelinde | Denetime göre (aşağıda) |
-| `SAYFA_ARASI <yerel> <ikon> "Ad" "Name" <işlem>` | Sayfa şeridinde iki küçük resim arasında | 2: önceki ve sonraki sayfa |
+| `SAYFA_ARASI <yerel> <ikon> "Ad" "Name" <işlem>` | Sayfa şeridinde iki küçük resim arasındaki düğmenin penceresinde | 2: önceki ve sonraki sayfa |
 | `DISA_AKTAR <yerel> <uzantı> "Ad" "Name" <işlem>` | Dışa aktarma penceresinde "Eklentiler" satırında biçim | 1: hedef dosya yolu |
 
 İkon, paket içi bir `.png` (beyaz, şeffaf zemin) ya da yerleşik bir ikon adıdır: `Star`, `Info`,
@@ -322,8 +394,45 @@ Olaylar:
 | `olay sayfaEklendi(sayfa)` | Kullanıcı sayfa ekleyince |
 | `olay kaydedildi()` | Belge kaydedilince |
 | `olay ayarDegisti(anahtar)` | Kullanıcı panelden bir ayarı değiştirince |
+| `olay gosterimBasladi()`, `olay gosterimBitti()` | Tam ekran gösterim başlayınca, bitince |
 
-Eklentinin kendi yaptığı değişiklik kendisine olay olarak dönmez.
+Eklentinin kendi yaptığı değişiklik kendisine olay olarak dönmez. `gosterimBasladi` ve `gosterimBitti`
+gösterimi eklenti başlatmış ya da bitirmiş olsa da gelir.
+
+### Sunum komutları
+
+Bu komutlar Sunum eklentisi (ya da `OZELLIK sunum` yazan başka bir eklenti) kuruluyken ve açık
+belge sunumken çalışır; değilse çağrı hata verir.
+
+```text
+islem sunumuHazirla() {
+    belge.muzik("ses/fon.mp3", 0.4)                 # paketteki dosya projeye kopyalanır
+    belge.otomatikIlerle(8)
+    belge.sayfa(1).gecis("kivilcim.gecisler/siyahtan_solma")
+    belge.gosterimBaslat()
+}
+
+olay gosterimBitti() {
+    bildir("Gösterim bitti")
+}
+```
+
+| Komut | Döndürür | İş |
+| --- | --- | --- |
+| `belge.gosterimBaslat([n])` | | Tam ekran gösterimi n. sayfadan (verilmezse baştan) başlatır |
+| `belge.gosterimBitir()` | | Süren gösterimi bitirir |
+| `belge.gosterimde()` | sayı | Gösterim sürüyorsa 1, değilse 0 (eklentisiz de çalışır) |
+| `belge.muzik(dosya, [duzey])` | | Arka plan müziği (wav, mp3, flac); düzey 0-1, varsayılan 0.6 |
+| `belge.otomatikIlerle(saniye)` | | Sayfa başına süre, 1-600; 0: elle ilerler |
+| `belge.slaytBoyutu(genislik, yukseklik)` | | Yeni boş sayfaların ve PPTX slaytlarının boyutu, 16-8192 piksel |
+| `sayfa.gecis(kimlik, [saniye], [yon])` | sayfa | Sayfaya girerken oynayan geçiş. Süre 0.2-5; verilmezse geçişin önerdiği. Yön `sol`, `sag`, `yukari`, `asagi` |
+| `sayfa.gecisKimligi()` | yazı | Sayfanın geçişi; yoksa boş (eklentisiz de çalışır) |
+| `sayfa.ses(dosya, [duzey])` | sayfa | Gösterimde sayfa açılınca çalan ses; düzey varsayılan 1 |
+
+`muzik`, `gecis` ve `ses` boş yazıyla (`""`) çağrılınca seçimi kaldırır. Ses dosyası paketin içinden
+ya da kullanıcının `dosyaSec` ile seçtiği yerden gelir. `kivilcim.gecisler` paketinin geçişleri:
+`solma`, `siyahtan_solma`, `itme`, `silme`, `ortme`, `yakinlasma`, `piksellesme`, `yanma`,
+`sivi_cam`, `halka`, `cizgiler`, `parazit`, `isik_patlamasi`.
 
 ### Güvenlik ve sınırlar
 
@@ -488,6 +597,5 @@ olsun.
 
 Bu bölümdekiler henüz yok; plan değişebilir.
 
-- **`kivilcim.sunum`:** sunum modu (tam ekran, ok tuşları), sayfa geçişleri, konuşmacı notları,
-  geçişli ve notlu PPTX dışa aktarma, slayt boyutu ön ayarları. Arayüz katkı noktalarıyla yazılıp
-  bu depoda yayımlanacak.
+- **Konuşmacı notları:** sunumda sayfa notları, ikinci monitörde sunucu ekranı ve notların PPTX'e
+  yazılması.

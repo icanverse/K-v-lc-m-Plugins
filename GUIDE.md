@@ -69,7 +69,7 @@ REHBER.md / GUIDE.md            this guide
 | KADEME | Provides | Runs code |
 | --- | --- | --- |
 | `icerik` (content) | presets, LUTs, scripts, materials, brush tips | No |
-| `cekirdek` (kernel) | a new adjustment backed by a CUDA kernel (needs `ARKA_UC cuda`) | Only on the GPU, on the given image |
+| `cekirdek` (kernel) | a new adjustment or page transition backed by a CUDA kernel (needs `ARKA_UC cuda`) | Only on the GPU, on the given image |
 | `betik` (script) | UI items (menu, bottom bar, panel, between pages, export) and document actions | Yes, in Kıvılcım's script language and sandboxed: no network; only the open document, its own folder and files the user picked |
 | `yerel` (native) | DLL | Not supported in this version |
 
@@ -120,6 +120,21 @@ The icon must be a white PNG on a transparent background (64 px recommended), be
 it with the theme color. Without an icon a default icon for the tier is used.
 
 All paths inside the package must be relative: absolute paths and `..` are rejected.
+
+### Application features (OZELLIK)
+
+```text
+OZELLIK sunum
+```
+
+Makes a group of tools built into the app visible; allowed in every tier. The only name in this
+version is `sunum` (presentation): full-screen show, music and page sounds, page transitions,
+presentation settings. `eklentiler/kivilcim.sunum` consists of just this line. An unknown name, or
+the same name twice, marks the plugin as failed ("hatalı").
+
+When the plugin is disabled or removed the tools are hidden; presentation data in documents is
+kept. A script plugin that uses the presentation commands can declare `OZELLIK sunum` itself, so
+users do not have to install the Presentation plugin separately.
 
 ## Adjustments and CUDA kernels (KADEME cekirdek)
 
@@ -181,6 +196,64 @@ Helpers:
 
 The source is compiled with NVRTC on first use. Compile errors are reported with the NVRTC log.
 
+### Page transitions (GECIS)
+
+A kernel plugin can also add page transitions for presentations. The user picks one from the icon
+between two pages in the page strip; the picker is visible while the Presentation plugin
+(`kivilcim.sunum`) is installed. The bundled `kivilcim.gecisler` package uses the same contract.
+
+```text
+GECIS perde "Perde" "Curtain"
+  ACIKLAMA "Yeni sayfa ortadan açılır." "The new page opens from the center."
+  KAYNAK kernels/perde.cu
+  GIRIS perde                      # name of the extern "C" __global__ kernel
+  SURE 0.9                         # suggested length in seconds (0.1-10)
+  PPTX split                       # optional PowerPoint counterpart
+  PARAMETRE yumusaklik "Yumuşaklık" "Softness" 0.05 0 0.3 "%.2f"
+SON
+```
+
+| Line | Required | Meaning |
+| --- | --- | --- |
+| `KAYNAK`, `GIRIS` | Yes | Source and entry, as in `AYAR` |
+| `SURE` | No | Suggested length, 0.1-10 seconds; 0.7 if omitted |
+| `YONLU` | No | The user can choose a direction (left, right, up, down) |
+| `PPTX` | No | Transition written to PPTX files: `fade`, `fadeBlack`, `push`, `wipe`, `cover`, `pull`, `dissolve`, `circle`, `zoom`, `blinds`, `checker`, `split`, `wedge`, `wheel`. `fade` is written if omitted |
+| `PARAMETRE` | No | As in `AYAR`; here the neutral value is the default value |
+| `ACIKLAMA`, `IKON` | No | Description and icon, as in `AYAR` |
+
+```cpp
+extern "C" __global__ void perde(KvTransition t, KvParams params) {
+    int x, y; float u, v;
+    if (!kvPixel(t, x, y, u, v)) return;
+    const float soft = fmaxf(params.values[0], 0.001f);
+    const float edge = t.progress * (1.0f + soft);
+    const float distance = fabsf(u - 0.5f) * 2.0f;                 // 0 at the center, 1 at the edges
+    const float old = kvSmooth(edge - soft, edge, distance);
+    kvStore(t, x, y, kvMix(kvTo(t, u, v), kvFrom(t, u, v), old));
+}
+```
+
+- `t.progress` goes from 0 to 1. At 0 the old page and at 1 the new page must appear unchanged.
+- `t.seconds` is the time since the transition started, `t.direction` the direction (0 left,
+  1 right, 2 up, 3 down).
+- `u` runs left to right and `v` bottom to top, both 0-1.
+
+| Helper | Does |
+| --- | --- |
+| `kvPixel(t, x, y, u, v)` | This thread's pixel and normalized position; `false` outside the frame |
+| `kvFrom(t, u, v)`, `kvTo(t, u, v)` | Color of the old and new page; black outside the page |
+| `kvStore(t, x, y, c)` | Writes to the frame |
+| `kvDirection(t)` | Unit vector of the movement |
+| `kvMix(a, b, s)`, `kvSmooth(a, b, x)`, `kvClamp01(x)` | Blend, smooth threshold, clamp to 0-1 |
+
+The headless engine writes the transition as 11 PNG frames and checks the first and last one:
+
+```powershell
+$env:KIVILCIM_EKLENTILER = "<repo>\eklentiler"
+KivilcimHeadless --gecis-dene old.png new.png frames com.example.film/perde
+```
+
 ## Content packs (KADEME icerik)
 
 ```text
@@ -239,7 +312,7 @@ The second word of each contribution line is the item's local id (lowercase lett
 | `MENU <local> <menu> "Ad" "Name" <function>` | At the end of a menu. Menu: `dosya` (File), `duzen` (Edit), `katmanlar` (Layers), `filtreler` (Filters), `araclar` (Tools) | None |
 | `ALT_BAR <local> <icon> "İpucu" "Tooltip" <function>` | A button in the bottom bar | None |
 | `PANEL <local> "Başlık" "Title"` … `SON` | A button in the right toolbox; the controls appear in the Properties panel | Depends on the control (below) |
-| `SAYFA_ARASI <local> <icon> "Ad" "Name" <function>` | Between two thumbnails in the page strip | 2: previous and next page |
+| `SAYFA_ARASI <local> <icon> "Ad" "Name" <function>` | In the popup of the button between two thumbnails in the page strip | 2: previous and next page |
 | `DISA_AKTAR <local> <extension> "Ad" "Name" <function>` | A format in the "Eklentiler" (Plugins) row of the export dialog | 1: target file path |
 
 An icon is a `.png` inside the package (white on a transparent background) or a built-in icon
@@ -334,8 +407,46 @@ Events:
 | `olay sayfaEklendi(sayfa)` | The user adds a page |
 | `olay kaydedildi()` | The document is saved |
 | `olay ayarDegisti(anahtar)` | The user changes a setting in the panel |
+| `olay gosterimBasladi()`, `olay gosterimBitti()` | The full-screen show starts, ends |
 
-A plugin's own changes are not sent back to it as events.
+A plugin's own changes are not sent back to it as events. `gosterimBasladi` and `gosterimBitti` arrive
+even when the plugin itself started or ended the show.
+
+### Presentation commands
+
+These commands work while the Presentation plugin (or another plugin that declares
+`OZELLIK sunum`) is installed and the open document is a presentation; otherwise the call fails
+with an error.
+
+```text
+islem sunumuHazirla() {
+    belge.muzik("ses/fon.mp3", 0.4)                 # the package file is copied into the project
+    belge.otomatikIlerle(8)
+    belge.sayfa(1).gecis("kivilcim.gecisler/siyahtan_solma")
+    belge.gosterimBaslat()
+}
+
+olay gosterimBitti() {
+    bildir("Gösterim bitti")
+}
+```
+
+| Command | English name | Returns | Does |
+| --- | --- | --- | --- |
+| `belge.gosterimBaslat([n])` | `startShow` | | Starts the full-screen show from page n (the first if omitted) |
+| `belge.gosterimBitir()` | `stopShow` | | Ends the running show |
+| `belge.gosterimde()` | `isShowing` | number | 1 while the show is running, otherwise 0 (works without the plugin) |
+| `belge.muzik(dosya, [duzey])` | `music` | | Background music (wav, mp3, flac); volume 0-1, default 0.6 |
+| `belge.otomatikIlerle(saniye)` | `autoAdvance` | | Seconds per page, 1-600; 0: advance by hand |
+| `belge.slaytBoyutu(genislik, yukseklik)` | `slideSize` | | Size of new blank pages and PPTX slides, 16-8192 pixels |
+| `sayfa.gecis(kimlik, [saniye], [yon])` | `transition` | page | Transition played when entering the page. Length 0.2-5; the transition's suggestion if omitted. Direction `sol` (left), `sag` (right), `yukari` (up), `asagi` (down) |
+| `sayfa.gecisKimligi()` | `transitionId` | text | The page's transition; empty if none (works without the plugin) |
+| `sayfa.ses(dosya, [duzey])` | `sound` | page | Sound played when the page opens in the show; default volume 1 |
+
+Calling `muzik`, `gecis` or `ses` with empty text (`""`) removes the choice. Sound files come from
+inside the package or from a place the user picked with `dosyaSec`. Transitions in
+`kivilcim.gecisler`: `solma`, `siyahtan_solma`, `itme`, `silme`, `ortme`, `yakinlasma`,
+`piksellesme`, `yanma`, `sivi_cam`, `halka`, `cizgiler`, `parazit`, `isik_patlamasi`.
 
 ### Security and limits
 
@@ -501,6 +612,5 @@ The manifest's `LISANS` field shows the license in the Plugins tab; keep it cons
 
 Nothing in this section exists yet; plans may change.
 
-- **`kivilcim.sunum`:** presentation mode (fullscreen, arrow keys), page transitions, speaker
-  notes, PPTX export with transitions and notes, slide size presets. It will be written with the
-  UI contribution points and published in this repository.
+- **Speaker notes:** page notes for presentations, a presenter screen on the second monitor, and
+  notes in PPTX files.

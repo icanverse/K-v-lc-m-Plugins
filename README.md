@@ -14,12 +14,10 @@ Plugin repository for the [Kıvılcım / Sırça](https://github.com/icanverse/C
 | [`sablonlar/com.ornek.betik/`](sablonlar/com.ornek.betik/) | Betik eklentisi şablonu: menü, panel, belge işlemleri / Script plugin template: menu, panel, document actions |
 
 Eklentiler motor API 1'i hedefler. Sırça'nın Eklentiler ekranındaki "Keşfet" sekmesi bu deponun son
-Release'indeki katalogu okur. İlk Release henüz yayımlanmadı; o zamana kadar eklentiler klasörden ya da
-zip'ten kurulur.
+Release'indeki katalogu okur. Eklentiler klasörden ya da zip'ten de kurulabilir.
 
 Plugins target engine API 1. The "Keşfet" (Discover) tab on Sırça's Plugins screen reads the catalog from
-this repository's latest Release. The first Release is not published yet; until then, plugins are
-installed from a folder or a zip file.
+this repository's latest Release. Plugins can also be installed from a folder or a zip file.
 
 ## Lisans / License
 
