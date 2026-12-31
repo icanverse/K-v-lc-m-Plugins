@@ -525,7 +525,8 @@ satırı manifeste siz eklersiniz.
    - [ ] Betik eklentisinin her katkısı arayüzde en az bir kez denendi; günlükte hata yok.
    - [ ] Ad ve açıklamalar Türkçe ve İngilizce.
    - [ ] Pakette yalnızca gereken dosyalar var: derlenmiş ikili, `.exe`, `.dll` yok.
-   - [ ] Başkasının kodu ya da görseli varsa lisansı uygun ve klasörde belirtilmiş.
+   - [ ] Başkasının kodu ya da görseli varsa lisansı uygun ve klasörde belirtilmiş
+         ([TELIF.md](TELIF.md)).
 4. Pull request açın. Açıklamaya ne yaptığını, denendiği ekran kartını ve varsa önce / sonra
    görsellerini yazın.
 
@@ -592,6 +593,8 @@ dosya bazlı olduğu için ayrı dosyalardaki eklentiler kendi lisanslarını ta
 
 Manifestteki `LISANS` alanı lisansı Eklentiler sekmesinde gösterir; `LICENSE` dosyasıyla tutarlı
 olsun.
+
+Başkasına ait içerik, hak ihlali bildirimi ve kaldırma: [TELIF.md](TELIF.md).
 
 ## Yakında
 

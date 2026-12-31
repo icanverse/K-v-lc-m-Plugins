@@ -540,7 +540,8 @@ add that line to the manifest.
    - [ ] Every contribution of a script plugin was tried in the UI at least once; no errors in the log.
    - [ ] Names and descriptions are in Turkish and English.
    - [ ] The package contains only what it needs: no compiled binaries, `.exe` or `.dll`.
-   - [ ] Third-party code or images have a compatible license, stated in the folder.
+   - [ ] Third-party code or images have a compatible license, stated in the folder
+         ([TELIF.md](TELIF.md#english)).
 4. Open a pull request. Describe what it does, the GPU you tested on, and add before / after
    images if you have them.
 
@@ -607,6 +608,8 @@ since MPL is file-based, plugins in separate files can carry their own licenses.
 
 The manifest's `LISANS` field shows the license in the Plugins tab; keep it consistent with the
 `LICENSE` file.
+
+Third-party content, infringement reports and removal: [TELIF.md](TELIF.md#english).
 
 ## Coming later
 

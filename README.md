@@ -23,3 +23,5 @@ this repository's latest Release. Plugins can also be installed from a folder or
 
 Depo / Repository: [Apache-2.0](LICENSE). Her eklenti kendi klasöründeki `LICENSE` ile başka bir lisans
 seçebilir. / Each plugin may choose another license with a `LICENSE` file in its folder.
+
+Telif bildirimi ve kaldırma / Copyright reports and removal: [TELIF.md](TELIF.md)
